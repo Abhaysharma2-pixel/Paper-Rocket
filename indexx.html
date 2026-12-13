@@ -318,19 +318,53 @@ footer strong{color:white}
 </footer>
 
 <script>
-document.getElementById("contactForm").addEventListener("submit",function(e){
- e.preventDefault();
- const f=new FormData(this);
- const subject=encodeURIComponent("New Brand Enquiry - Paper Rocket");
- const body=encodeURIComponent(
-  "Brand: "+f.get("brand")+
-  "\nName: "+f.get("name")+
-  "\nEmail: "+f.get("email")+
-  "\nPhone: "+f.get("phone")+
-  "\nService: "+f.get("service")+
-  "\nMessage: "+f.get("message")
- );
- window.location.href="mailto:45abhaysharma@gmail.com?subject="+subject+"&body="+body;
+// Replace this value after deploying the Google Apps Script as a Web App.
+const GOOGLE_SCRIPT_URL = "PASTE_YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE";
+
+const contactForm = document.getElementById("contactForm");
+const submitButton = contactForm.querySelector('button[type="submit"]');
+let formStatus = document.getElementById("formStatus");
+if (!formStatus) {
+  formStatus = document.createElement("p");
+  formStatus.id = "formStatus";
+  formStatus.setAttribute("role", "status");
+  formStatus.style.cssText = "margin-top:12px;text-align:center;font-size:14px;color:#ffd4eb";
+  contactForm.appendChild(formStatus);
+}
+
+contactForm.addEventListener("submit", async function(e) {
+  e.preventDefault();
+  if (GOOGLE_SCRIPT_URL.includes("PASTE_YOUR_")) {
+    formStatus.textContent = "The form connection is not configured yet. Please try again later.";
+    return;
+  }
+
+  const formData = new FormData(contactForm);
+  const payload = new URLSearchParams();
+  ["brand", "name", "email", "phone", "service", "message"].forEach(key => {
+    payload.append(key, formData.get(key) || "");
+  });
+
+  submitButton.disabled = true;
+  submitButton.textContent = "Submitting...";
+  formStatus.textContent = "Sending your enquiry...";
+
+  try {
+    // no-cors is used because Apps Script Web Apps do not expose a normal
+    // cross-origin response to a static website. The POST is still delivered.
+    await fetch(GOOGLE_SCRIPT_URL, {
+      method: "POST",
+      mode: "no-cors",
+      body: payload
+    });
+    formStatus.textContent = "Thank you! Your enquiry has been submitted.";
+    contactForm.reset();
+  } catch (error) {
+    formStatus.textContent = "We couldn't send your enquiry. Please try again or email us directly.";
+  } finally {
+    submitButton.disabled = false;
+    submitButton.textContent = "Send Your Enquiry ↗";
+  }
 });
 </script>
 
